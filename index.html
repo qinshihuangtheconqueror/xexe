@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Trích Xuất Đại Lý Xe</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            padding: 20px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #0f172a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            font-size: 15px;
+        }
+
+        th,
+        td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background-color: #3b82f6;
+            color: white;
+            border-radius: 4px;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .btn-green {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            float: right;
+            font-weight: bold;
+        }
+
+        .btn-green:hover {
+            background: #059669;
+        }
+
+        .btn-blue {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            float: right;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .btn-blue:hover {
+            background: #2563eb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 12px;
+            line-height: 1;
+            font-weight: 600;
+            text-transform: uppercase;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        /* Add some specific brand colors */
+        .w-brand-yadea {
+            border-color: #fca5a5;
+            color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .w-brand-vinfast {
+            border-color: #93c5fd;
+            color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .w-brand-dibao {
+            border-color: #fcd34d;
+            color: #d97706;
+            background: #fffbeb;
+        }
+
+        .w-brand-anbico {
+            border-color: #86efac;
+            color: #16a34a;
+            background: #f0fdf4;
+        }
+
+        .w-brand-detech {
+            border-color: #cbd5e1;
+            color: #475569;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <button id="exportCsv" class="btn-green">⬇ Xuất File CSV</button>
+        <button id="toggleProvince" class="btn-blue">📍 Thống Kê Theo Tỉnh</button>
+        <h1>Dữ Liệu Đại Lý Xe Điện/Máy</h1>
+        <p>Tự động cập nhật lúc <b><span id="lastUpdated" style="color:#0ea5e9;">Đang nạp...</span></b> (Bấm F5 làm
+            mới)</p>
+        <p style="font-size: 13px; color: #64748b;">(Bạn có thể thêm bớt link thu thập trong file cấu hình
+            <code>config.json</code>)
+        </p>
+
+        <div class="stats-grid" id="dashboardStats"
+            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; margin-bottom: 20px;">
+        </div>
+
+        <div id="provinceSummaryBox"
+            style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:15px; margin-bottom:20px;">
+            <h3 style="margin-top:0; color:#1e293b;">📌 Phân Bổ Mật Độ Chi Nhánh Theo Tỉnh</h3>
+            <div style="max-height: 400px; overflow-y:auto;">
+                <table style="margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th style="background:#475569;">Tỉnh Thành</th>
+                            <th style="background:#475569; text-align:center;">Tổng Cơ Sở</th>
+                            <th style="background:#475569; text-align:center;">Vinfast</th>
+                            <th style="background:#475569; text-align:center;">Yadea</th>
+                            <th style="background:#475569; text-align:center;">Dibao</th>
+                            <th style="background:#475569; text-align:center;">Anbico</th>
+                            <th style="background:#475569; text-align:center;">Detech</th>
+                        </tr>
+                    </thead>
+                    <tbody id="provinceTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Thương hiệu</th>
+                    <th>Tên Cửa Hàng / Hệ Thống</th>
+                    <th>Địa Chỉ Trích Xuất</th>
+                </tr>
+            </thead>
+            <tbody id="dataTable">
+                <tr>
+                    <td colspan="3">Đang kết nối tới data.json...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        let dealersData = [];
+
+        async function loadData() {
+            try {
+                // Sử dụng thẳng biến môi trường để không bao giờ bị dính lỗi CORS khi mở bằng trình duyệt Local
+                dealersData = window.DEALER_DATA || [];
+                if (dealersData.length === 0) throw new Error("Chưa có data");
+
+                document.getElementById('lastUpdated').innerText = new Date().toLocaleString('vi-VN');
+
+                const table = document.getElementById('dataTable');
+                table.innerHTML = '';
+
+                if (dealersData.length === 0) {
+                    table.innerHTML = '<tr><td colspan="3" style="text-align: center;">Chưa có dữ liệu nào. Hãy đợi Cronjob chạy hoặc khởi động lệnh chạy scraper bằng tay.</td></tr>';
+                    return;
+                }
+
+                // Tiền xử lý chuẩn hóa Tên Tỉnh Thành
+                const PROVS = [
+                    "Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "An Giang", "Bà Rịa - Vũng Tàu",
+                    "Bắc Giang", "Bắc Kạn", "Bạc Liêu", "Bắc Ninh", "Bến Tre", "Bình Định", "Bình Dương",
+                    "Bình Phước", "Bình Thuận", "Cà Mau", "Cao Bằng", "Đắk Lắk", "Đắk Nông", "Điện Biên",
+                    "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Giang", "Hà Nam", "Hà Tĩnh", "Hải Dương",
+                    "Hậu Giang", "Hòa Bình", "Hưng Yên", "Khánh Hòa", "Kiên Giang", "Kon Tum", "Lai Châu",
+                    "Lâm Đồng", "Lạng Sơn", "Lào Cai", "Long An", "Nam Định", "Nghệ An", "Ninh Bình",
+                    "Ninh Thuận", "Phú Thọ", "Quảng Bình", "Quảng Nam", "Quảng Ngãi", "Quảng Ninh",
+                    "Quảng Trị", "Sóc Trăng", "Sơn La", "Tây Ninh", "Thái Bình", "Thái Nguyên", "Thanh Hóa",
+                    "Thừa Thiên Huế", "Tiền Giang", "Trà Vinh", "Tuyên Quang", "Vĩnh Long", "Vĩnh Phúc", "Yên Bái"
+                ];
+
+                function normalizeProv(prov, address) {
+                    let p = (prov || '').toUpperCase().trim();
+                    if (p === 'BÀ RỊA-VŨNG TÀU') return 'BÀ RỊA - VŨNG TÀU';
+                    if (p === 'KONTUM') return 'KON TUM';
+                    if (p === 'ĐĂK LĂK') return 'ĐẮK LẮK';
+                    if (p === 'DĂK NÔNG') return 'ĐẮK NÔNG';
+                    if (p === 'HOÀ BÌNH') return 'HÒA BÌNH';
+                    if (p === 'THANH HOÁ' || p === 'THANH HOA') return 'THANH HÓA';
+                    if (p === 'KHÁNH HOÀ') return 'KHÁNH HÒA';
+
+                    if (p === 'TOÀN QUỐC' || p === 'TẤT CẢ TỈNH THÀNH' || p.includes('ỦY QUYỀN') || p === 'CHƯA RÕ') {
+                        const adr = (address || '').toLowerCase();
+                        if (adr.includes('hồ chí minh') || adr.includes('hcm') || adr.includes('h.c.m')) return 'HỒ CHÍ MINH';
+                        if (adr.includes('hà nội') || adr.includes('hn')) return 'HÀ NỘI';
+                        for (let i = 0; i < PROVS.length; i++) {
+                            if (adr.includes(PROVS[i].toLowerCase())) return PROVS[i].toUpperCase();
+                        }
+                        return 'KHÁC';
+                    }
+                    return p;
+                }
+
+                dealersData.forEach(d => {
+                    d.province = normalizeProv(d.province, d.address);
+                });
+
+                // --- TÍNH TOÁN BẢNG TỔNG HỢP VÀ TỈNH THÀNH ---
+                const brandCounts = dealersData.reduce((acc, d) => {
+                    const b = d.brand || 'CHƯA RÕ';
+                    acc[b] = (acc[b] || 0) + 1;
+                    return acc;
+                }, {});
+
+                let summaryHTML = `<div style="background:#f8fafc; padding:15px; border-radius:8px; border:1px solid #e2e8f0; text-align:center;">
+                    <div style="font-size:12px; color:#64748b; font-weight:bold; text-transform:uppercase;">Tổng Đại Lý</div>
+                    <div style="font-size:24px; font-weight:bold; color:#0f172a;">${dealersData.length}</div>
+                </div>`;
+
+                Object.entries(brandCounts).forEach(([brand, count]) => {
+                    summaryHTML += `<div style="background:#f8fafc; padding:15px; border-radius:8px; border:1px solid #e2e8f0; text-align:center;">
+                        <div style="font-size:12px; color:#64748b; font-weight:bold; text-transform:uppercase;">${brand}</div>
+                        <div style="font-size:24px; font-weight:bold; color:#0f172a;">${count}</div>
+                    </div>`;
+                });
+
+                const statsBox = document.getElementById('dashboardStats');
+                if (statsBox) statsBox.innerHTML = summaryHTML;
+
+                // Tỉnh thành logic
+                const provStats = {};
+                dealersData.forEach(d => {
+                    let pName = d.province ? d.province.trim().toUpperCase() : 'CHƯA RÕ';
+                    if (!provStats[pName]) provStats[pName] = { total: 0, VINFAST: 0, YADEA: 0, DIBAO: 0, ANBICO: 0, DETECH: 0 };
+                    const b = d.brand || 'Khác';
+                    if (provStats[pName][b] !== undefined) provStats[pName][b]++;
+                    provStats[pName].total++;
+                });
+
+                const sortedProvinces = Object.entries(provStats).sort((a, b) => b[1].total - a[1].total);
+                let provHTML = '';
+                sortedProvinces.forEach(([prov, s]) => {
+                    provHTML += `<tr>
+                         <td style="font-weight:600; color:#334155;">${prov}</td>
+                         <td style="text-align:center; font-weight:bold; color:#ef4444;">${s.total}</td>
+                         <td style="text-align:center;">${s.VINFAST || '-'}</td>
+                         <td style="text-align:center;">${s.YADEA || '-'}</td>
+                         <td style="text-align:center;">${s.DIBAO || '-'}</td>
+                         <td style="text-align:center;">${s.ANBICO || '-'}</td>
+                         <td style="text-align:center;">${s.DETECH || '-'}</td>
+                     </tr>`;
+                });
+                const provTableNode = document.getElementById('provinceTable');
+                if (provTableNode) provTableNode.innerHTML = provHTML;
+                // ---------------------------------------------
+
+                dealersData.forEach(dealer => {
+                    const brandCls = dealer.brand ? `w-brand-${dealer.brand.toLowerCase()}` : '';
+                    table.innerHTML += `
+                        <tr>
+                            <td><span class="badge ${brandCls}">${dealer.brand}</span></td>
+                            <td style="font-weight: 500">${dealer.name}</td>
+                            <td style="color: #475569">${dealer.address}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                document.getElementById('dataTable').innerHTML = `<tr><td colspan="3" style="color:#ef4444; font-weight:bold; text-align:center;">Chưa tìm thấy file data.json! Vui lòng chạy <code>node scraper.js</code> một lần để tạo file.</td></tr>`;
+            }
+        }
+
+        // Export data ra file CSV
+        document.getElementById('exportCsv').addEventListener('click', () => {
+            if (dealersData.length === 0) return alert('Chưa có dữ liệu để tải về!');
+
+            // Fix Tiếng Việt bằng chuỗi BOM
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += "Hãng Xe,Tên Đại Lý,Địa Chỉ\n";
+
+            dealersData.forEach(function (row) {
+                let r = [row.brand, row.name, row.address]
+                    .map(item => `"${(item || '').replace(/"/g, '""')}"`) // replace cho dấu nháy kép
+                    .join(",");
+                csvContent += r + "\n";
+            });
+
+            var encodedUri = encodeURI(csvContent);
+            var link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "xuat_du_lieu_dai_ly.csv");
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        });
+
+        // Toggle Province Table
+        document.getElementById('toggleProvince').addEventListener('click', () => {
+            const box = document.getElementById('provinceSummaryBox');
+            if (box.style.display === 'none') {
+                box.style.display = 'block';
+            } else {
+                box.style.display = 'none';
+            }
+        });
+
+        loadData();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,36 @@
+name: Tool Cào Dữ Liệu Đại Lý Tự Động
+on:
+  schedule:
+    - cron: '0 */4 * * *' # Cài đặt chạy mỗi 4 tiếng (theo giờ UTC)
+  workflow_dispatch: # Nút nhấn chạy kiểm tra thủ công trên trình duyệt web
+
+jobs:
+  scrape_and_update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Phân quyền để con bot ghi đè file data.json lên Repo
+    
+    steps:
+      - name: ⬇️ Checkout Source Code
+        uses: actions/checkout@v3
+      
+      - name: ⚙️ Setup Node.js (Môi trường chạy mã code)
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          
+      - name: 📦 Cài đặt thư viện cào web (Playwright)
+        run: |
+          npm install
+          npx playwright install chromium --with-deps
+          
+      - name: 🚀 Bật Bot cào dữ liệu (Chờ từ 2-3 phút)
+        run: npm run start
+        
+      - name: 💾 Lưu file data mới và cập nhật lên Github
+        run: |
+          git config --global user.name "ScraperBot"
+          git config --global user.email "bot@github.com"
+          git add data.json data.js
+          git commit -m "Auto Update data" || echo "Không có đại lý nào thay đổi kể từ lần cuối"
+          git push

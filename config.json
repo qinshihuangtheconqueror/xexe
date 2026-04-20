@@ -1,0 +1,24 @@
+{
+    "urls": [
+        {
+            "brand": "yadea",
+            "url": "https://www.yadea.com.vn/cua-hang/"
+        },
+        {
+            "brand": "dibao",
+            "url": "https://dibao.com.vn/daily.html"
+        },
+        {
+            "brand": "vinfast",
+            "url": "https://vinfastauto.com/vn_vi/tim-kiem-showroom-tram-sac"
+        },
+        {
+            "brand": "anbico",
+            "url": "https://anbico.vn/branch/"
+        },
+        {
+            "brand": "detechmotor",
+            "url": "https://detechmotor.com.vn/vi/he-thong-dai-ly"
+        }
+    ]
+}
